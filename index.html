@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Uma surpresa romântica e interativa para a Sarah: mensagem com efeito de digitação, corações caindo e um mini-jogo de amor." />
+  <meta name="theme-color" content="#ff8aa4" />
+  <title>Sarah, eu te amo 💖</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            blush: {
+              50: '#fff7f9', 100: '#ffe9ef', 200: '#ffd3dd',
+              300: '#ffb2c3', 400: '#ff8aa4', 500: '#ff5b80',
+            },
+          },
+          fontFamily: {
+            romantic: ['"Great Vibes"', 'cursive'],
+            body: ['"Poppins"', 'system-ui', 'sans-serif'],
+          },
+          dropShadow: {
+            soft: '0 4px 12px rgba(0,0,0,0.15)'
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="favicon.png" type="image/png">
+
+  <style>
+    #heartsCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+    .type-caret::after{ content: '|'; animation: blink 1s steps(1) infinite; opacity: .7; }
+    @keyframes blink { 50% { opacity: 0; } }
+  </style>
+</head>
+<body class="min-h-screen bg-[#fff7f2] sm:bg-gradient-to-b sm:from-[#fff7f2] sm:to-[#ffeef2] font-body text-gray-800 selection:bg-rose-200/60">
+  <canvas id="heartsCanvas" aria-hidden="true"></canvas>
+
+  <main class="relative z-10 flex min-h-screen items-center justify-center p-4">
+    <div class="w-full max-w-2xl text-center">
+      <div id="welcome" class="hidden mb-4">
+        <div class="mx-auto w-full rounded-2xl bg-white/70 backdrop-blur border border-rose-100 px-4 py-2 text-sm sm:text-base shadow-sm">
+          <span class="font-semibold">Que bom te ver de novo! </span>Seu carinho ficou guardado aqui 💞
+        </div>
+      </div>
+
+      <section class="rounded-3xl bg-white/70 backdrop-blur shadow-xl drop-shadow-soft border border-rose-100 p-6 sm:p-10">
+        <h1 class="text-4xl sm:text-5xl md:text-6xl font-romantic text-rose-500 leading-tight mb-4">
+          Para a minha Sarah
+        </h1>
+        
+        <p id="typeTarget" class="type-caret text-xl sm:text-2xl md:text-3xl font-semibold text-gray-700 leading-relaxed"></p>
+
+        <div id="buttonsWrap" class="relative mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6">
+          <button id="btnYes" class="inline-flex items-center justify-center rounded-full bg-rose-500 hover:bg-rose-600 active:scale-[.98] text-white px-7 py-3 text-lg sm:text-xl font-semibold shadow-lg focus:outline-none focus:ring-4 focus:ring-rose-300 transition">
+            Você me ama?
+          </button>
+          
+          <button id="btnNo" class="inline-flex items-center justify-center rounded-full bg-gray-200 hover:bg-gray-300 text-gray-700 px-7 py-3 text-lg sm:text-xl font-medium shadow focus:outline-none focus:ring-4 focus:ring-gray-200 transition select-none" aria-label="Botão travesso: Não me ama">
+            Não me ama
+          </button>
+        </div>
+
+        <div id="response" class="mt-6 text-lg sm:text-xl text-rose-600 font-semibold min-h-[2.2rem]" aria-live="polite"></div>
+
+        <div class="mt-4 flex items-center justify-center gap-3 text-sm text-gray-600">
+          <input id="toggleMotion" type="checkbox" class="h-4 w-4 rounded border-gray-300 text-rose-600 focus:ring-rose-400" />
+          <label for="toggleMotion">Reduzir animações</label>
+        </div>
+      </section>
+
+      <footer class="mt-6 text-xs sm:text-sm text-gray-500">
+        Feito com 💗, JavaScript e um punhado de coração.
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    // ---------- Preferências ----------
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const savedReduce = localStorage.getItem('reduce_motion') === '1';
+    const reduceMotionToggle = document.getElementById('toggleMotion');
+    reduceMotionToggle.checked = savedReduce || prefersReduced.matches;
+
+    // ---------- Typewriter ----------
+    const message = 'Sarah, eu te amo. Você é meu cuscuz com queijo, minha goiabada com creme de leite ❤';
+    const typeTarget = document.getElementById('typeTarget');
+    let idx = 0;
+    function typeNext(){
+      if(idx <= message.length){
+        typeTarget.textContent = message.slice(0, idx++);
+        setTimeout(typeNext, 38 + Math.random()*60);
+      } else {
+        typeTarget.classList.remove('type-caret');
+      }
+    }
+    function startTyping(){
+      if(reduceMotionToggle.checked){
+        typeTarget.textContent = message;
+        typeTarget.classList.remove('type-caret');
+      } else {
+        idx = 0; typeTarget.textContent = ''; typeTarget.classList.add('type-caret');
+        setTimeout(typeNext, 400);
+      }
+    }
+
+    // ---------- Corações ----------
+    const canvas = document.getElementById('heartsCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = 0, H = 0, rafId = null, spawnInterval = null, running = false;
+
+    function resizeCanvas(){
+      const dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      canvas.style.width = W + 'px';
+      canvas.style.height = H + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    const hearts = [];
+    const COLORS = ['#ff8aa4', '#ffb3c7', '#ffa3b9', '#ff5b80', '#ffc3d6'];
+
+    function heartPath(ctx, size){
+      const s = size;
+      ctx.moveTo(0, -0.3*s);
+      ctx.bezierCurveTo(-0.5*s, -s, -1.4*s, -0.1*s, 0, 0.9*s);
+      ctx.bezierCurveTo(1.4*s, -0.1*s, 0.5*s, -s, 0, -0.3*s);
+    }
+    function spawnHeart(){
+      const size = 8 + Math.random()*18;
+      hearts.push({
+        x: Math.random()*W, y: -30,
+        vy: 0.5 + Math.random()*1.3, vx: -0.3 + Math.random()*0.6,
+        rot: Math.random()*Math.PI, vr: (-0.01 + Math.random()*0.02),
+        size, color: COLORS[(Math.random()*COLORS.length)|0],
+        alpha: 0.4 + Math.random()*0.5
+      });
+      if(hearts.length > 140) hearts.shift();
+    }
+    function draw(){
+      ctx.clearRect(0,0,W,H);
+      for(const h of hearts){
+        h.x += h.vx; h.y += h.vy; h.rot += h.vr;
+        if(h.y - h.size > H + 30){ h.y = -30; h.x = Math.random()*W; }
+        ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.rot);
+        ctx.beginPath(); heartPath(ctx, h.size); ctx.closePath();
+        ctx.globalAlpha = h.alpha; ctx.fillStyle = h.color; ctx.fill(); ctx.restore();
+      }
+      rafId = requestAnimationFrame(draw);
+    }
+    function startHearts(){
+      if(running || reduceMotionToggle.checked) return;
+      running = true;
+      if(!spawnInterval) spawnInterval = setInterval(spawnHeart, 220);
+      if(!rafId) rafId = requestAnimationFrame(draw);
+    }
+    function stopHearts(){
+      running = false;
+      if(spawnInterval){ clearInterval(spawnInterval); spawnInterval = null; }
+      if(rafId){ cancelAnimationFrame(rafId); rafId = null; }
+    }
+    document.addEventListener('visibilitychange', ()=>{ document.hidden ? stopHearts() : startHearts(); });
+
+    // ---------- Botões ----------
+    const btnYes = document.getElementById('btnYes');
+    const btnNo  = document.getElementById('btnNo');
+    const response = document.getElementById('response');
+    const wrap = document.getElementById('buttonsWrap');
+
+    // Cookie util
+    function setCookie(name, value, days){
+      const d = new Date(); d.setTime(d.getTime() + (days*24*60*60*1000));
+      const secure = location.protocol === 'https:' ? ';Secure' : '';
+      document.cookie = `${name}=${value};expires=${d.toUTCString()};path=/;SameSite=Lax${secure}`;
+    }
+    function getCookie(name){
+      const m = document.cookie.match(new RegExp('(^| )'+name+'=([^;]+)'));
+      return m? m[2] : null;
+    }
+    if(getCookie('loved_sarah')){ document.getElementById('welcome').classList.remove('hidden'); }
+
+    btnYes.addEventListener('click', () => {
+      response.textContent = 'Eu também te amo, minha loirinha ❤';
+      const burstCount = reduceMotionToggle.checked ? 0 : 16;
+      for(let i=0;i<burstCount;i++){
+        setTimeout(()=>{
+          const size = 10 + Math.random()*16;
+          hearts.push({
+            x: W/2 + (Math.random()*120-60),
+            y: H/2 + (Math.random()*60-30),
+            vy: 0.8+Math.random()*1.2, vx: -0.6+Math.random()*1.2,
+            rot: Math.random()*Math.PI, vr: -0.02+Math.random()*0.04,
+            size, color: COLORS[(Math.random()*COLORS.length)|0], alpha: 0.6
+          });
+        }, i*30);
+      }
+      setCookie('loved_sarah','true',365);
+    });
+
+    // ---------- Lógica evasiva determinística com "cara" aleatória ----------
+    let lastPointer = { x: null, y: null };
+
+    function relPointer(e, parent){
+      const isTouch = e && e.touches;
+      const x = isTouch ? e.touches[0].clientX : (e?.clientX ?? (parent.left + parent.width/2));
+      const y = isTouch ? e.touches[0].clientY : (e?.clientY ?? (parent.top + parent.height/2));
+      return { x: x - parent.left, y: y - parent.top };
+    }
+    // Hash determinístico 2D (0..1)
+    function hash2D(x, y){
+      const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      return s - Math.floor(s);
+    }
+
+    // Atualiza posição relativa do mouse para fallback em foco/teclado
+    wrap.addEventListener('mousemove', (e)=>{
+      lastPointer = relPointer(e, wrap.getBoundingClientRect());
+    }, { passive: true });
+
+    // Move para o ponto mais distante em uma elipse, com setor “pseudo-aleatório” baseado no hash da posição
+    function moveEvasive(e){
+      const parent = wrap.getBoundingClientRect();
+      const b = btnNo.getBoundingClientRect();
+      const p = e ? relPointer(e, parent) : (lastPointer.x == null ? { x: parent.width/2, y: parent.height/2 } : lastPointer);
+      
+      const px = Math.max(0, Math.min(parent.width, p.x));
+      const py = Math.max(0, Math.min(parent.height, p.y));
+
+      const cx = parent.width / 2;
+      const cy = parent.height / 2;
+      const margin = 10;
+      const rx = (parent.width - b.width) / 2 - margin;
+      const ry = (parent.height - b.height) / 2 - margin;
+
+      // Direção oposta ao cursor + deslocamento setorial determinístico
+      const baseAngle = Math.atan2(cy - py, cx - px) + Math.PI;
+      const h = hash2D(px, py); // 0..1
+      const sectors = 8 + Math.floor(h * 5); // 8..12 setores
+      const sectorJitter = Math.floor(h * sectors) / sectors * (Math.PI * 2);
+      let angle = baseAngle + sectorJitter;
+
+      // Ponto alvo na borda elíptica
+      let tx = cx + Math.cos(angle) * rx;
+      let ty = cy + Math.sin(angle) * ry;
+
+      // Se ficar próximo do cursor, gira 90° de forma determinística
+      const dx = tx - px, dy = ty - py;
+      if (dx*dx + dy*dy < 140*140) {
+        angle += (h < 0.5 ? Math.PI/2 : -Math.PI/2);
+        tx = cx + Math.cos(angle) * rx;
+        ty = cy + Math.sin(angle) * ry;
+      }
+
+      // Limites e ajuste para o canto superior-esquerdo (porque usamos transform)
+      const maxX = parent.width - b.width - margin;
+      const maxY = parent.height - b.height - margin;
+      const nx = Math.min(Math.max(tx - b.width/2, margin), maxX);
+      const ny = Math.min(Math.max(ty - b.height/2, margin), maxY);
+
+      // Aplica via transform (performático, sem reflow)
+      btnNo.style.position = 'absolute';
+      btnNo.style.left = '0';
+      btnNo.style.top = '0';
+      btnNo.style.willChange = 'transform';
+      btnNo.style.transform = `translate(${nx}px, ${ny}px)`;
+    }
+
+    // Fuga imediata quando mouse se aproxima (antes de hover)
+    wrap.addEventListener('pointermove', (e) => {
+      const parent = wrap.getBoundingClientRect();
+      const b = btnNo.getBoundingClientRect();
+      const p = relPointer(e, parent);
+      const bx = b.left - parent.left + b.width/2;
+      const by = b.top  - parent.top  + b.height/2;
+      const d = Math.hypot(bx - p.x, by - p.y);
+      if (d < 80) moveEvasive(e);
+    }, { passive: true });
+
+    // Eventos de “perigo”
+    btnNo.addEventListener('mouseenter', moveEvasive);
+    btnNo.addEventListener('focus', moveEvasive);
+    btnNo.addEventListener('touchstart', (e)=>{ e.preventDefault(); moveEvasive(e); }, {passive:false});
+
+    // ---------- Inicialização ----------
+    function init(){
+      resizeCanvas();
+      // Posição inicial do botão (para transform)
+      btnNo.style.position = 'absolute';
+      btnNo.style.left = '0';
+      btnNo.style.top = '0';
+      btnNo.style.transform = 'translate(0px, 0px)';
+      btnNo.style.willChange = 'transform';
+
+      startTyping();
+      if(!reduceMotionToggle.checked) startHearts();
+
+      if(window.innerWidth < 400){
+        setTimeout(()=> moveEvasive({ clientX: wrap.getBoundingClientRect().left + 10, clientY: wrap.getBoundingClientRect().top + 10 }), 1200);
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas, { passive: true });
+    window.addEventListener('load', init);
+
+    reduceMotionToggle.addEventListener('change', () => {
+      localStorage.setItem('reduce_motion', reduceMotionToggle.checked ? '1' : '0');
+      if(reduceMotionToggle.checked){
+        stopHearts();
+        typeTarget.textContent = message;
+        typeTarget.classList.remove('type-caret');
+      } else {
+        startHearts();
+        startTyping();
+      }
+    });
+  </script>
+</body>
+</html>

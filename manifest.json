@@ -1,0 +1,12 @@
+{
+  "name": "Sarah, eu te amo",
+  "short_name": "Amor",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#fff7f2",
+  "theme_color": "#ff8aa4",
+  "description": "Uma surpresa romântica e interativa para Sarah.",
+  "icons": [
+    { "src": "favicon.png", "sizes": "192x192", "type": "image/png" }
+  ]
+}
